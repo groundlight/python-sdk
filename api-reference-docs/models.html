@@ -104,6 +104,7 @@
 <li class="toctree-l3"><a class="reference internal" href="#groundlight.ExperimentalApi.list_priming_groups"><code class="docutils literal notranslate"><span class="pre">ExperimentalApi.list_priming_groups()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#groundlight.ExperimentalApi.make_generic_api_request"><code class="docutils literal notranslate"><span class="pre">ExperimentalApi.make_generic_api_request()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#groundlight.ExperimentalApi.reset_detector"><code class="docutils literal notranslate"><span class="pre">ExperimentalApi.reset_detector()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#groundlight.ExperimentalApi.submit_alert_image_query"><code class="docutils literal notranslate"><span class="pre">ExperimentalApi.submit_alert_image_query()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#groundlight.ExperimentalApi.update_detector_name"><code class="docutils literal notranslate"><span class="pre">ExperimentalApi.update_detector_name()</span></code></a></li>
 </ul>
 </li>
@@ -2426,6 +2427,53 @@ The detector whose data should be reset.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p>None</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="groundlight.ExperimentalApi.submit_alert_image_query">
+<span class="sig-name descname"><span class="pre">submit_alert_image_query</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">alert</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Alert</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">UUID</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">edge_image_query</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#model.ImageQuery" title="model.ImageQuery"><span class="pre">ImageQuery</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">index</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">image</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">bytes</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">Image</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">BytesIO</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">BufferedReader</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">UnavailableModule</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#model.ImageQuery" title="model.ImageQuery"><span class="pre">ImageQuery</span></a></span></span><a class="headerlink" href="#groundlight.ExperimentalApi.submit_alert_image_query" title="Link to this definition"></a></dt>
+<dd><p>Attaches one image of an alert as a cloud image query, and records the edge model’s answer on it.</p>
+<p>The image query goes on the detector of <code class="docutils literal notranslate"><span class="pre">edge_image_query</span></code> and is always sent for human review.
+The edge model’s answer (label or count, confidence, ROIs and model binary ID) is taken from
+<code class="docutils literal notranslate"><span class="pre">edge_image_query</span></code> and recorded as an edge label, which is never used for training.</p>
+<p><code class="docutils literal notranslate"><span class="pre">image</span></code> must be exactly the image the Edge Endpoint answered for <code class="docutils literal notranslate"><span class="pre">edge_image_query</span></code>: the same
+frame or crop, not an annotated copy and not a later frame. Otherwise the human label and the edge
+label describe different pictures.</p>
+<p>Calling this again with the same alert and index returns the image query already attached there
+without adding a second edge label, so retries are safe.</p>
+<p><strong>Example usage</strong>:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">gl</span> <span class="o">=</span> <span class="n">ExperimentalApi</span><span class="p">(</span><span class="n">endpoint</span><span class="o">=</span><span class="s2">"http://localhost:30101"</span><span class="p">)</span>  <span class="c1"># an Edge Endpoint</span>
+<span class="n">edge_iq</span> <span class="o">=</span> <span class="n">gl</span><span class="o">.</span><span class="n">ask_ml</span><span class="p">(</span><span class="n">detector_id</span><span class="p">,</span> <span class="n">frame</span><span class="p">)</span>
+<span class="o">...</span>
+<span class="n">gl</span><span class="o">.</span><span class="n">create_alert</span><span class="p">(</span><span class="n">alert_id</span><span class="p">,</span> <span class="n">triggered_at</span><span class="o">=...</span><span class="p">,</span> <span class="n">image_query_count</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">lens_id</span><span class="o">=...</span><span class="p">,</span> <span class="n">camera_id</span><span class="o">=...</span><span class="p">,</span> <span class="n">device_id</span><span class="o">=...</span><span class="p">)</span>
+<span class="n">cloud_iq</span> <span class="o">=</span> <span class="n">gl</span><span class="o">.</span><span class="n">submit_alert_image_query</span><span class="p">(</span><span class="n">alert_id</span><span class="p">,</span> <span class="n">edge_iq</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">image</span><span class="o">=</span><span class="n">frame</span><span class="p">)</span>
+</pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>alert</strong> (<em>Alert</em><em> | </em><em>str</em><em> | </em><em>UUID</em>) – The Alert, or your UUID for it. The alert must already be created with <code class="docutils literal notranslate"><span class="pre">create_alert</span></code>.</p></li>
+<li><p><strong>edge_image_query</strong> (<a class="reference internal" href="#model.ImageQuery" title="model.ImageQuery"><em>ImageQuery</em></a>) – The image query an Edge Endpoint returned for <code class="docutils literal notranslate"><span class="pre">image</span></code>. It must have been
+answered by the edge model (<code class="docutils literal notranslate"><span class="pre">result.from_edge</span></code>) and carry
+<code class="docutils literal notranslate"><span class="pre">result.model_binary_id</span></code>.</p></li>
+<li><p><strong>index</strong> (<em>int</em>) – The image’s position in the alert, from 0 to the alert’s <code class="docutils literal notranslate"><span class="pre">image_query_count</span></code> - 1.</p></li>
+<li><p><strong>image</strong> (<em>str</em><em> | </em><em>bytes</em><em> | </em><em>Image</em><em> | </em><em>BytesIO</em><em> | </em><em>BufferedReader</em><em> | </em><em>UnavailableModule</em>) – The image, in the same formats <code class="docutils literal notranslate"><span class="pre">submit_image_query</span></code> accepts.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The cloud ImageQuery attached to the alert.</p>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>ValueError</strong> – If the alert ID is not a UUID, or <code class="docutils literal notranslate"><span class="pre">edge_image_query</span></code> has no edge answer to record.</p></li>
+<li><p><strong>ApiException</strong> – With status 404 if the alert has not been created, 400 if <code class="docutils literal notranslate"><span class="pre">index</span></code> is out of
+range, or 409 if <code class="docutils literal notranslate"><span class="pre">index</span></code> is already attached on a different detector.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="#model.ImageQuery" title="model.ImageQuery"><em>ImageQuery</em></a></p>
 </dd>
 </dl>
 </dd></dl>
