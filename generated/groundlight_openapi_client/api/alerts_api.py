@@ -23,6 +23,7 @@ from groundlight_openapi_client.model_utils import (  # noqa: F401
 )
 from groundlight_openapi_client.model.alert import Alert
 from groundlight_openapi_client.model.alert_creation_input_request import AlertCreationInputRequest
+from groundlight_openapi_client.model.image_query import ImageQuery
 from groundlight_openapi_client.model.verdict import Verdict
 from groundlight_openapi_client.model.verdict_creation_input_request import VerdictCreationInputRequest
 
@@ -112,6 +113,67 @@ class AlertsApi(object):
                 "collection_format_map": {},
             },
             headers_map={"accept": ["application/json"], "content_type": ["application/json"]},
+            api_client=api_client,
+        )
+        self.submit_alert_image_query_endpoint = _Endpoint(
+            settings={
+                "response_type": (ImageQuery,),
+                "auth": ["ApiToken"],
+                "endpoint_path": "/v1/alerts/{alert_id}/image-queries",
+                "operation_id": "submit_alert_image_query",
+                "http_method": "POST",
+                "servers": None,
+            },
+            params_map={
+                "all": [
+                    "alert_id",
+                    "detector_id",
+                    "index",
+                    "body",
+                ],
+                "required": [
+                    "alert_id",
+                    "detector_id",
+                    "index",
+                ],
+                "nullable": [],
+                "enum": [],
+                "validation": [],
+            },
+            root_map={
+                "validations": {},
+                "allowed_values": {},
+                "openapi_types": {
+                    "alert_id": (str,),
+                    "detector_id": (str,),
+                    "index": (int,),
+                    "body": (file_type,),
+                },
+                "attribute_map": {
+                    "alert_id": "alert_id",
+                    "detector_id": "detector_id",
+                    "index": "index",
+                },
+                "location_map": {
+                    "alert_id": "path",
+                    "detector_id": "query",
+                    "index": "query",
+                    "body": "body",
+                },
+                "collection_format_map": {},
+            },
+            headers_map={
+                "accept": ["application/json"],
+                "content_type": [
+                    "image/jpeg",
+                    "image/jpg",
+                    "image/png",
+                    "image/gif",
+                    "image/webp",
+                    "image/bmp",
+                    "image/x-icon",
+                ],
+            },
             api_client=api_client,
         )
 
@@ -232,3 +294,66 @@ class AlertsApi(object):
         kwargs["alert_id"] = alert_id
         kwargs["verdict_creation_input_request"] = verdict_creation_input_request
         return self.create_alert_verdict_endpoint.call_with_http_info(**kwargs)
+
+    def submit_alert_image_query(self, alert_id, detector_id, index, **kwargs):
+        """submit_alert_image_query  # noqa: E501
+
+        Submit one image of the alert with your ID `alert_id` as an image query, one call per image.  The image query is always sent for human review and the call returns without waiting for ML. Returns 201 when the image query is created. Sending the same `index` again returns the image query already attached there with 200, so retries are safe, or 409 if it was attached on a different detector. Returns 404 if the alert hasn't been created yet, and 400 if `index` is at or past the alert's image_query_count.  # noqa: E501
+        This method makes a synchronous HTTP request by default. To make an
+        asynchronous HTTP request, please pass async_req=True
+
+        >>> thread = api.submit_alert_image_query(alert_id, detector_id, index, async_req=True)
+        >>> result = thread.get()
+
+        Args:
+            alert_id (str):
+            detector_id (str): Choose a detector by its ID.
+            index (int): The image's position in the alert, from 0 to image_query_count - 1.
+
+        Keyword Args:
+            body (file_type): [optional]
+            _return_http_data_only (bool): response data without head status
+                code and headers. Default is True.
+            _preload_content (bool): if False, the urllib3.HTTPResponse object
+                will be returned without reading/decoding response data.
+                Default is True.
+            _request_timeout (int/float/tuple): timeout setting for this request. If
+                one number provided, it will be total request timeout. It can also
+                be a pair (tuple) of (connection, read) timeouts.
+                Default is None.
+            _check_input_type (bool): specifies if type checking
+                should be done one the data sent to the server.
+                Default is True.
+            _check_return_type (bool): specifies if type checking
+                should be done one the data received from the server.
+                Default is True.
+            _spec_property_naming (bool): True if the variable names in the input data
+                are serialized names, as specified in the OpenAPI document.
+                False if the variable names in the input data
+                are pythonic names, e.g. snake case (default)
+            _content_type (str/None): force body content-type.
+                Default is None and content-type will be predicted by allowed
+                content-types and body.
+            _host_index (int/None): specifies the index of the server
+                that we want to use.
+                Default is read from the configuration.
+            async_req (bool): execute request asynchronously
+
+        Returns:
+            ImageQuery
+                If the method is called asynchronously, returns the request
+                thread.
+        """
+        kwargs["async_req"] = kwargs.get("async_req", False)
+        kwargs["_return_http_data_only"] = kwargs.get("_return_http_data_only", True)
+        kwargs["_preload_content"] = kwargs.get("_preload_content", True)
+        kwargs["_request_timeout"] = kwargs.get("_request_timeout", None)
+        kwargs["_check_input_type"] = kwargs.get("_check_input_type", True)
+        kwargs["_check_return_type"] = kwargs.get("_check_return_type", True)
+        kwargs["_spec_property_naming"] = kwargs.get("_spec_property_naming", False)
+        kwargs["_content_type"] = kwargs.get("_content_type")
+        kwargs["_host_index"] = kwargs.get("_host_index")
+        kwargs["alert_id"] = alert_id
+        kwargs["detector_id"] = detector_id
+        kwargs["index"] = index
+        return self.submit_alert_image_query_endpoint.call_with_http_info(**kwargs)

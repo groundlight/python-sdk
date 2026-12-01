@@ -1,4 +1,4 @@
-"""Unit tests for ExperimentalApi.create_alert and add_alert_verdict, with the HTTP transport mocked."""
+"""Unit tests for ExperimentalApi's alert methods, with the HTTP transport mocked."""
 
 import json
 from datetime import datetime, timezone
@@ -10,7 +10,7 @@ import pytest
 from groundlight import ExperimentalApi
 from groundlight_openapi_client.exceptions import ApiException
 from groundlight_openapi_client.rest import RESTClientObject
-from model import Alert, AlertVerdictEnum, AlertVerdictSourceEnum, Verdict
+from model import Alert, AlertVerdictEnum, AlertVerdictSourceEnum, BinaryClassificationResult, ImageQuery, Verdict
 
 _FAKE_API_TOKEN = "api_fake_test_token_xx"
 _ALERT_ID = "0b6f1d2e-4c1a-4f1e-9a43-6a3f9c2d8e71"
@@ -175,3 +175,181 @@ def test_add_alert_verdict_rejects_invalid_values(gl: ExperimentalApi, overrides
 def test_add_alert_verdict_rejects_naive_datetime(gl: ExperimentalApi):
     with pytest.raises(ValueError, match="decided_at must be timezone-aware"):
         _add_verdict(gl, decided_at=datetime(2026, 11, 16, 14, 3, 15))
+
+
+_DETECTOR_ID = "det_edge"
+_IMAGE_PATH = "test/assets/dog.jpeg"
+_ROI = {
+    "label": "person",
+    "score": 0.8,
+    "geometry": {"left": 0.1, "top": 0.1, "right": 0.5, "bottom": 0.5, "x": 0.3, "y": 0.3},
+}
+
+
+def _image_query(iq_id: str, result: dict | None, result_type: str = "binary_classification", rois=None) -> ImageQuery:
+    """Build an ImageQuery on _DETECTOR_ID with the given result."""
+    return ImageQuery.model_validate({
+        "metadata": None,
+        "id": iq_id,
+        "type": "image_query",
+        "created_at": "2026-11-16T14:03:12Z",
+        "query": "Is there a person?",
+        "detector_id": _DETECTOR_ID,
+        "result_type": result_type,
+        "result": result,
+        "patience_time": 30.0,
+        "confidence_threshold": 0.9,
+        "rois": rois,
+        "text": None,
+    })
+
+
+def _edge_iq(**result_overrides) -> ImageQuery:
+    """Build a binary edge ImageQuery whose result is overridden by ``result_overrides``."""
+    result = {"label": "YES", "confidence": 0.95, "from_edge": True, "model_binary_id": "mlb_edge", **result_overrides}
+    return _image_query("iq_edge", result)
+
+
+_CLOUD_IQ_JSON = _image_query("iq_cloud", None).model_dump(mode="json")
+
+
+def test_submit_alert_image_query_attaches_then_adds_edge_label(gl: ExperimentalApi):
+    captured: dict = {}
+
+    def fake_request(self, method, url, **kwargs):  # noqa: ANN001
+        captured.update(method=method, url=url, query_params=kwargs.get("query_params"), body=kwargs.get("body"))
+        return _transport({}, _CLOUD_IQ_JSON)(self, method, url)
+
+    with (
+        patch.object(RESTClientObject, "request", fake_request),
+        patch.object(gl.labels_api, "create_label") as create_label,
+    ):
+        cloud_iq = gl.submit_alert_image_query(_ALERT_ID, _edge_iq(), index=1, image=_IMAGE_PATH)
+
+    assert captured["method"] == "POST"
+    assert captured["url"].endswith(f"/device-api/v1/alerts/{_ALERT_ID}/image-queries")
+    assert dict(captured["query_params"]) == {"detector_id": _DETECTOR_ID, "index": 1}
+    assert captured["body"]
+    assert cloud_iq.id == "iq_cloud"
+    request = create_label.call_args.args[0]
+    assert request.image_query_id == "iq_cloud"
+    assert request.from_edge is True
+    assert request.label == "YES"
+    assert request.confidence == 0.95  # noqa: PLR2004
+    assert request.model_binary_id == "mlb_edge"
+    assert request.rois is None
+
+
+def test_submit_alert_image_query_sends_count_and_rois(gl: ExperimentalApi):
+    edge_iq = _image_query(
+        "iq_edge",
+        {"count": 2, "confidence": 0.9, "from_edge": True, "model_binary_id": "mlb_edge"},
+        result_type="counting",
+        rois=[_ROI, _ROI],
+    )
+    with (
+        patch.object(gl.alerts_api, "submit_alert_image_query", return_value=MagicMock(to_dict=lambda: _CLOUD_IQ_JSON)),
+        patch.object(gl.labels_api, "create_label") as create_label,
+    ):
+        gl.submit_alert_image_query(_ALERT_ID, edge_iq, index=0, image=_IMAGE_PATH)
+
+    request = create_label.call_args.args[0]
+    assert request.label == "2"
+    assert [roi.score for roi in request.rois] == [0.8, 0.8]
+
+
+@pytest.mark.parametrize(
+    "result_type, label, rois, expected_rois",
+    [
+        ("bounding_box", "BOUNDING_BOX", [_ROI], 1),
+        ("bounding_box", "NO_OBJECTS", None, 0),
+        ("multi_classification", "cat", None, None),
+    ],
+)
+def test_submit_alert_image_query_uses_top_level_result_type(
+    gl: ExperimentalApi, result_type, label, rois, expected_rois
+):
+    edge_iq = _image_query(
+        "iq_edge",
+        {"label": label, "confidence": 0.9, "from_edge": True, "model_binary_id": "mlb_edge"},
+        result_type=result_type,
+        rois=rois,
+    )
+    assert isinstance(edge_iq.result, BinaryClassificationResult)
+    with (
+        patch.object(gl.alerts_api, "submit_alert_image_query", return_value=MagicMock(to_dict=lambda: _CLOUD_IQ_JSON)),
+        patch.object(gl.labels_api, "create_label") as create_label,
+    ):
+        gl.submit_alert_image_query(_ALERT_ID, edge_iq, index=0, image=_IMAGE_PATH)
+
+    request = create_label.call_args.args[0]
+    assert request.label == label
+    assert (None if request.rois is None else len(request.rois)) == expected_rois
+
+
+def test_submit_alert_image_query_accepts_alert_object(gl: ExperimentalApi):
+    alert = Alert.model_validate(_ALERT_JSON)
+    with (
+        patch.object(
+            gl.alerts_api, "submit_alert_image_query", return_value=MagicMock(to_dict=lambda: _CLOUD_IQ_JSON)
+        ) as attach,
+        patch.object(gl.labels_api, "create_label"),
+    ):
+        gl.submit_alert_image_query(alert, _edge_iq(), index=0, image=_IMAGE_PATH)
+    assert attach.call_args.args[:3] == (_ALERT_ID, _DETECTOR_ID, 0)
+
+
+def test_submit_alert_image_query_treats_existing_edge_label_as_success(gl: ExperimentalApi):
+    conflict = ApiException(status=409, reason="Conflict")
+    with (
+        patch.object(gl.alerts_api, "submit_alert_image_query", return_value=MagicMock(to_dict=lambda: _CLOUD_IQ_JSON)),
+        patch.object(gl.labels_api, "create_label", side_effect=conflict),
+    ):
+        assert gl.submit_alert_image_query(_ALERT_ID, _edge_iq(), index=0, image=_IMAGE_PATH).id == "iq_cloud"
+
+
+def test_submit_alert_image_query_raises_other_edge_label_errors(gl: ExperimentalApi):
+    with (
+        patch.object(gl.alerts_api, "submit_alert_image_query", return_value=MagicMock(to_dict=lambda: _CLOUD_IQ_JSON)),
+        patch.object(gl.labels_api, "create_label", side_effect=ApiException(status=500, reason="Server Error")),
+    ):
+        with pytest.raises(ApiException) as exc_info:
+            gl.submit_alert_image_query(_ALERT_ID, _edge_iq(), index=0, image=_IMAGE_PATH)
+    assert exc_info.value.status == 500  # noqa: PLR2004
+
+
+def test_submit_alert_image_query_raises_attach_errors(gl: ExperimentalApi):
+    with patch.object(RESTClientObject, "request", _transport({}, {"detail": "conflict"}, status=409)):
+        with pytest.raises(ApiException) as exc_info:
+            gl.submit_alert_image_query(_ALERT_ID, _edge_iq(), index=0, image=_IMAGE_PATH)
+    assert exc_info.value.status == 409  # noqa: PLR2004
+
+
+@pytest.mark.parametrize(
+    "edge_iq, message",
+    [
+        (_image_query("iq_edge", None), "has no result"),
+        (_edge_iq(from_edge=False), "was not answered by an edge model"),
+        (_edge_iq(from_edge=None), "was not answered by an edge model"),
+        (_edge_iq(model_binary_id=None), "has no result.model_binary_id"),
+        (_edge_iq(confidence=None), "has no result.confidence"),
+        (
+            _image_query(
+                "iq_edge",
+                {"count": None, "confidence": 0.9, "from_edge": True, "model_binary_id": "mlb_edge"},
+                result_type="counting",
+            ),
+            "has no result.count",
+        ),
+    ],
+)
+def test_submit_alert_image_query_rejects_edge_iq_without_edge_answer(gl: ExperimentalApi, edge_iq, message):
+    with patch.object(gl.alerts_api, "submit_alert_image_query") as attach:
+        with pytest.raises(ValueError, match=message):
+            gl.submit_alert_image_query(_ALERT_ID, edge_iq, index=0, image=_IMAGE_PATH)
+    attach.assert_not_called()
+
+
+def test_submit_alert_image_query_rejects_non_uuid_alert(gl: ExperimentalApi):
+    with pytest.raises(ValueError):
+        gl.submit_alert_image_query("alert-1", _edge_iq(), index=0, image=_IMAGE_PATH)

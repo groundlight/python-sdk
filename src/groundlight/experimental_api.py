@@ -46,6 +46,7 @@ from model import (
     PaginatedMLPipelineList,
     PaginatedPrimingGroupList,
     PrimingGroup,
+    ResultTypeEnum,
     Verdict,
     VlmVerification,
 )
@@ -55,7 +56,12 @@ from urllib3.util.retry import Retry
 from groundlight.binary_labels import Label
 from groundlight.edge.api import EdgeEndpointApi
 from groundlight.encodings import url_encode_dict
-from groundlight.images import detect_image_content_type, parse_supported_image_types
+from groundlight.images import (
+    ByteStreamWrapper,
+    detect_image_content_type,
+    parse_supported_image_types,
+    shrink_image_if_needed,
+)
 from groundlight.internalapi import NotFoundError, _generate_request_id
 from groundlight.optional_imports import Image, np
 from groundlight.synthetic_images import (
@@ -1010,6 +1016,104 @@ class ExperimentalApi(Groundlight):  # pylint: disable=too-many-public-methods,t
         )
         result = self.alerts_api.create_alert_verdict(str(alert_id), request)
         return Verdict.model_validate(result.to_dict())
+
+    def submit_alert_image_query(
+        self,
+        alert: Union[Alert, str, UUID],
+        edge_image_query: ImageQuery,
+        index: int,
+        image: Union[str, bytes, Image.Image, BytesIO, BufferedReader, np.ndarray],
+    ) -> ImageQuery:
+        """
+        Attaches one image of an alert as a cloud image query, and records the edge model's answer on it.
+
+        The image query goes on the detector of ``edge_image_query`` and is always sent for human review.
+        The edge model's answer (label or count, confidence, ROIs and model binary ID) is taken from
+        ``edge_image_query`` and recorded as an edge label, which is never used for training.
+
+        ``image`` must be exactly the image the Edge Endpoint answered for ``edge_image_query``: the same
+        frame or crop, not an annotated copy and not a later frame. Otherwise the human label and the edge
+        label describe different pictures.
+
+        Calling this again with the same alert and index returns the image query already attached there
+        without adding a second edge label, so retries are safe.
+
+        **Example usage**::
+
+            gl = ExperimentalApi(endpoint="http://localhost:30101")  # an Edge Endpoint
+            edge_iq = gl.ask_ml(detector_id, frame)
+            ...
+            gl.create_alert(alert_id, triggered_at=..., image_query_count=1, lens_id=..., camera_id=..., device_id=...)
+            cloud_iq = gl.submit_alert_image_query(alert_id, edge_iq, index=0, image=frame)
+
+        :param alert: The Alert, or your UUID for it. The alert must already be created with ``create_alert``.
+        :param edge_image_query: The image query an Edge Endpoint returned for ``image``. It must have been
+                                 answered by the edge model (``result.from_edge``) and carry
+                                 ``result.model_binary_id``.
+        :param index: The image's position in the alert, from 0 to the alert's ``image_query_count`` - 1.
+        :param image: The image, in the same formats ``submit_image_query`` accepts.
+        :return: The cloud ImageQuery attached to the alert.
+        :raises ValueError: If the alert ID is not a UUID, or ``edge_image_query`` has no edge answer to record.
+        :raises ApiException: With status 404 if the alert has not been created, 400 if ``index`` is out of
+                              range, or 409 if ``index`` is already attached on a different detector.
+        """
+        alert_id = alert.id if isinstance(alert, Alert) else UUID(str(alert))
+        edge_label = _edge_label_kwargs(edge_image_query)
+
+        image_bytesio: ByteStreamWrapper = parse_supported_image_types(image)
+        if self.shrink_oversized_images:
+            image_bytesio = ByteStreamWrapper(data=shrink_image_if_needed(image_bytesio.read()))
+
+        result = self.alerts_api.submit_alert_image_query(
+            str(alert_id), edge_image_query.detector_id, index, body=image_bytesio
+        )
+        image_query = ImageQuery.model_validate(result.to_dict())
+
+        try:
+            self.add_edge_label(image_query, **edge_label)
+        except ApiException as e:
+            # A retry after the edge label landed; the image query already has it.
+            if e.status != HTTPStatus.CONFLICT:
+                raise
+        return image_query
+
+
+def _edge_label_kwargs(edge_image_query: ImageQuery) -> Dict[str, Any]:
+    """Return the ``add_edge_label`` arguments for the edge model's answer on ``edge_image_query``.
+
+    Raises ValueError if it has no result, wasn't answered by an edge model, or lacks a model binary ID,
+    confidence or count.
+    """
+    result = edge_image_query.result
+    if result is None:
+        raise ValueError(f"Edge image query {edge_image_query.id} has no result.")
+    if not result.from_edge:
+        raise ValueError(
+            f"Edge image query {edge_image_query.id} was not answered by an edge model (result.from_edge is not "
+            "true). Pass the image query an Edge Endpoint returned from its own model."
+        )
+    if not result.model_binary_id:
+        raise ValueError(
+            f"Edge image query {edge_image_query.id} has no result.model_binary_id. Upgrade the Edge Endpoint "
+            "to a version that returns it."
+        )
+    if result.confidence is None:
+        raise ValueError(f"Edge image query {edge_image_query.id} has no result.confidence.")
+
+    # Edge Endpoints leave result.result_type unset, so binary, multiclass and bounding box results all parse as
+    # BinaryClassificationResult. The top-level result_type is always set, so branch on it instead of the class.
+    result_type = edge_image_query.result_type
+    if result_type == ResultTypeEnum.counting:
+        if result.count is None:
+            raise ValueError(f"Edge image query {edge_image_query.id} has no result.count.")
+        label, rois = result.count, edge_image_query.rois or []
+    elif result_type == ResultTypeEnum.bounding_box:
+        label, rois = result.label, edge_image_query.rois or []
+    elif result_type in (ResultTypeEnum.binary_classification, ResultTypeEnum.multi_classification):
+        label, rois = result.label, None
+    else:
+        raise ValueError(f"Edge labels are not supported for {result_type.value} results.")
+    return {"label": label, "confidence": result.confidence, "model_binary_id": result.model_binary_id, "rois": rois}
 
 
 def _require_timezone(name: str, value: datetime) -> datetime:

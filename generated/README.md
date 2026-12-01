@@ -52,6 +52,7 @@ from pprint import pprint
 from groundlight_openapi_client.api import alerts_api
 from groundlight_openapi_client.model.alert import Alert
 from groundlight_openapi_client.model.alert_creation_input_request import AlertCreationInputRequest
+from groundlight_openapi_client.model.image_query import ImageQuery
 from groundlight_openapi_client.model.verdict import Verdict
 from groundlight_openapi_client.model.verdict_creation_input_request import VerdictCreationInputRequest
 # Defining the host is optional and defaults to https://api.groundlight.ai/device-api
@@ -100,6 +101,7 @@ Class | Method | HTTP request | Description
 ------------ | ------------- | ------------- | -------------
 *AlertsApi* | [**create_alert**](docs/AlertsApi.md#create_alert) | **POST** /v1/alerts | 
 *AlertsApi* | [**create_alert_verdict**](docs/AlertsApi.md#create_alert_verdict) | **POST** /v1/alerts/{alert_id}/verdicts | 
+*AlertsApi* | [**submit_alert_image_query**](docs/AlertsApi.md#submit_alert_image_query) | **POST** /v1/alerts/{alert_id}/image-queries | 
 *ApiTokensApi* | [**create_api_token**](docs/ApiTokensApi.md#create_api_token) | **POST** /v1/api-tokens | 
 *ApiTokensApi* | [**delete_api_token**](docs/ApiTokensApi.md#delete_api_token) | **DELETE** /v1/api-tokens/{name} | 
 *ApiTokensApi* | [**get_api_token_by_snippet**](docs/ApiTokensApi.md#get_api_token_by_snippet) | **GET** /v1/api-tokens/by-snippet/{snippet} | 
