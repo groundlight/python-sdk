@@ -4,7 +4,7 @@
   <meta charset="utf-8" /><meta name="generator" content="Docutils 0.18.1: http://docutils.sourceforge.net/" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SDK Client &mdash; Groundlight Python SDK 1.4.0 documentation</title>
+  <title>SDK Client &mdash; Groundlight Python SDK 1.5.0 documentation</title>
       <link rel="stylesheet" href="_static/pygments.css" type="text/css" />
       <link rel="stylesheet" href="_static/css/theme.css" type="text/css" />
       <link rel="stylesheet" href="_static/autodoc_pydantic.css" type="text/css" />
@@ -14,7 +14,7 @@
   
         <script src="_static/jquery.js?v=5d32c60e"></script>
         <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-        <script src="_static/documentation_options.js?v=9172181d"></script>
+        <script src="_static/documentation_options.js?v=e0a75244"></script>
         <script src="_static/doctools.js?v=9a2dae69"></script>
         <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="_static/js/theme.js"></script>
@@ -35,7 +35,7 @@
             Groundlight Python SDK
           </a>
               <div class="version">
-                1.4.0
+                1.5.0
               </div>
 <div role="search">
   <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
@@ -1772,7 +1772,7 @@ value, or <code class="docutils literal notranslate"><span class="pre">decided_a
 
 <dl class="py method">
 <dt class="sig sig-object py" id="groundlight.ExperimentalApi.add_edge_label">
-<span class="sig-name descname"><span class="pre">add_edge_label</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">image_query</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#model.ImageQuery" title="model.ImageQuery"><span class="pre">ImageQuery</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">label</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Label</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">confidence</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">model_binary_id</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rois</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">ROI</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="headerlink" href="#groundlight.ExperimentalApi.add_edge_label" title="Link to this definition"></a></dt>
+<span class="sig-name descname"><span class="pre">add_edge_label</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">image_query</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#model.ImageQuery" title="model.ImageQuery"><span class="pre">ImageQuery</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">label</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Label</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">confidence</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">model_binary_id</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rois</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">ROI</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="headerlink" href="#groundlight.ExperimentalApi.add_edge_label" title="Link to this definition"></a></dt>
 <dd><p>Record the answer an edge model gave for an image query. Unlike <cite>add_label</cite>, this is not ground truth:
 edge labels are never used for training, and any cloud or customer label outranks them. An image query
 can have only one edge label; adding a second raises an <cite>ApiException</cite> with status 409.</p>
@@ -1805,8 +1805,9 @@ and <code class="docutils literal notranslate"><span class="pre">disable_cloud_e
 <li><p><strong>image_query</strong> (<a class="reference internal" href="#model.ImageQuery" title="model.ImageQuery"><em>ImageQuery</em></a><em> | </em><em>str</em>) – The cloud ImageQuery, or its ID string starting with <code class="docutils literal notranslate"><span class="pre">iq_</span></code>.</p></li>
 <li><p><strong>label</strong> (<em>Label</em><em> | </em><em>int</em><em> | </em><em>str</em>) – The edge model’s answer, in the same form <cite>add_label</cite> takes.</p></li>
 <li><p><strong>confidence</strong> (<em>float</em>) – The edge model’s confidence in its answer, from 0 to 1.</p></li>
-<li><p><strong>model_binary_id</strong> (<em>str</em>) – ID of the edge model binary that gave the answer. Edge Endpoints return it as
-<code class="docutils literal notranslate"><span class="pre">result.model_binary_id</span></code>.</p></li>
+<li><p><strong>model_binary_id</strong> (<em>str</em><em> | </em><em>None</em>) – ID of the edge model binary that gave the answer. Edge Endpoints return it as
+<code class="docutils literal notranslate"><span class="pre">result.model_binary_id</span></code>. Pass None explicitly when the edge model has no
+trained binary yet and ran its pipeline config alone.</p></li>
 <li><p><strong>rois</strong> (<em>List</em><em>[</em><em>ROI</em><em>] </em><em>| </em><em>None</em>) – The edge model’s ROIs. Required for bounding box and count detectors, where an empty list
 means nothing was found. Must be None for other detectors; an empty list is rejected.</p></li>
 </ul>
@@ -2456,8 +2457,9 @@ without adding a second edge label, so retries are safe.</p>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>alert</strong> (<em>Alert</em><em> | </em><em>str</em><em> | </em><em>UUID</em>) – The Alert, or your UUID for it. The alert must already be created with <code class="docutils literal notranslate"><span class="pre">create_alert</span></code>.</p></li>
 <li><p><strong>edge_image_query</strong> (<a class="reference internal" href="#model.ImageQuery" title="model.ImageQuery"><em>ImageQuery</em></a>) – The image query an Edge Endpoint returned for <code class="docutils literal notranslate"><span class="pre">image</span></code>. It must have been
-answered by the edge model (<code class="docutils literal notranslate"><span class="pre">result.from_edge</span></code>) and carry
-<code class="docutils literal notranslate"><span class="pre">result.model_binary_id</span></code>.</p></li>
+answered by the edge model (<code class="docutils literal notranslate"><span class="pre">result.from_edge</span></code>). Its
+<code class="docutils literal notranslate"><span class="pre">result.model_binary_id</span></code> is recorded as is, and is None when the edge model
+has no trained binary yet.</p></li>
 <li><p><strong>index</strong> (<em>int</em>) – The image’s position in the alert, from 0 to the alert’s <code class="docutils literal notranslate"><span class="pre">image_query_count</span></code> - 1.</p></li>
 <li><p><strong>image</strong> (<em>str</em><em> | </em><em>bytes</em><em> | </em><em>Image</em><em> | </em><em>BytesIO</em><em> | </em><em>BufferedReader</em><em> | </em><em>UnavailableModule</em>) – The image, in the same formats <code class="docutils literal notranslate"><span class="pre">submit_image_query</span></code> accepts.</p></li>
 </ul>
