@@ -119,7 +119,10 @@ class LabelValueRequest(ModelNormal):
                 none_type,
             ),  # noqa: E501
             "from_edge": (bool,),  # noqa: E501
-            "model_binary_id": (str,),  # noqa: E501
+            "model_binary_id": (
+                str,
+                none_type,
+            ),  # noqa: E501
         }
 
     @cached_property
@@ -182,7 +185,7 @@ class LabelValueRequest(ModelNormal):
             confidence (float): Confidence of the edge model's answer. Required on edge labels and not accepted otherwise.. [optional]  # noqa: E501
             rois ([ROIRequest], none_type): On edge labels, required for bounding box and count detectors (an empty list when the model found nothing) and not accepted for other detectors.. [optional]  # noqa: E501
             from_edge (bool): Store this label as the answer an edge model gave for the image query.. [optional] if omitted the server will use the default value of False  # noqa: E501
-            model_binary_id (str): ID of the edge model binary that gave this answer. Required on edge labels and not accepted otherwise.. [optional]  # noqa: E501
+            model_binary_id (str, none_type): ID of the edge model binary that gave this answer, or null when the edge model has no trained binary. Required on edge labels and not accepted otherwise.. [optional]  # noqa: E501
         """
 
         _check_type = kwargs.pop("_check_type", True)
@@ -276,7 +279,7 @@ class LabelValueRequest(ModelNormal):
             confidence (float): Confidence of the edge model's answer. Required on edge labels and not accepted otherwise.. [optional]  # noqa: E501
             rois ([ROIRequest], none_type): On edge labels, required for bounding box and count detectors (an empty list when the model found nothing) and not accepted for other detectors.. [optional]  # noqa: E501
             from_edge (bool): Store this label as the answer an edge model gave for the image query.. [optional] if omitted the server will use the default value of False  # noqa: E501
-            model_binary_id (str): ID of the edge model binary that gave this answer. Required on edge labels and not accepted otherwise.. [optional]  # noqa: E501
+            model_binary_id (str, none_type): ID of the edge model binary that gave this answer, or null when the edge model has no trained binary. Required on edge labels and not accepted otherwise.. [optional]  # noqa: E501
         """
 
         _check_type = kwargs.pop("_check_type", True)

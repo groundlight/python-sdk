@@ -824,7 +824,8 @@ class LabelValueRequest(BaseModel):
     model_binary_id: Optional[constr(min_length=1, max_length=44)] = Field(
         None,
         description=(
-            "ID of the edge model binary that gave this answer. Required on edge labels and not accepted otherwise."
+            "ID of the edge model binary that gave this answer, or null when the edge model has no trained binary."
+            " Required on edge labels and not accepted otherwise."
         ),
     )
 

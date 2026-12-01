@@ -131,6 +131,21 @@ def test_add_edge_label_sends_edge_fields(gl_experimental: ExperimentalApi):
     assert without_rois.rois == []
 
 
+def test_add_edge_label_sends_a_null_model_binary_id(gl_experimental: ExperimentalApi):
+    with mock.patch.object(gl_experimental.labels_api, "create_label") as create_label:
+        gl_experimental.add_edge_label("iq_abc", "YES", confidence=EDGE_CONFIDENCE, model_binary_id=None)
+
+    request = create_label.call_args.args[0]
+    assert request.model_binary_id is None
+    assert request.to_dict()["model_binary_id"] is None
+
+
+def test_add_edge_label_requires_model_binary_id(gl_experimental: ExperimentalApi):
+    with pytest.raises(TypeError):
+        # pylint: disable-next=no-value-for-parameter
+        gl_experimental.add_edge_label("iq_abc", "YES", confidence=EDGE_CONFIDENCE)  # type: ignore[call-arg]
+
+
 @retry_on_failure()
 def test_edge_label_allows_one_per_image_query(gl_experimental: ExperimentalApi, detector_name: Callable):
     det = gl_experimental.create_detector(detector_name("Test edge labels"), "test_query")

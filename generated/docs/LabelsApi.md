@@ -12,7 +12,7 @@ Method | HTTP request | Description
 
 
 
-Create a new LabelValue and attach it to an image query. This will trigger asynchronous fine-tuner model training.  With `from_edge` set, store the answer an edge model gave instead. An edge label needs `confidence` and `model_binary_id`, is never used for training, and is outranked by every cloud and customer label. An image query can have only one edge label; a second one gets a 409.
+Create a new LabelValue and attach it to an image query. This will trigger asynchronous fine-tuner model training.  With `from_edge` set, store the answer an edge model gave instead. An edge label needs `confidence` and `model_binary_id` (null when the edge model has no trained binary), is never used for training, and is outranked by every cloud and customer label. An image query can have only one edge label; a second one gets a 409.
 
 ### Example
 

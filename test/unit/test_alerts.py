@@ -287,6 +287,16 @@ def test_submit_alert_image_query_uses_top_level_result_type(
     assert (None if request.rois is None else len(request.rois)) == expected_rois
 
 
+def test_submit_alert_image_query_records_a_null_model_binary_id(gl: ExperimentalApi):
+    with (
+        patch.object(gl.alerts_api, "submit_alert_image_query", return_value=MagicMock(to_dict=lambda: _CLOUD_IQ_JSON)),
+        patch.object(gl.labels_api, "create_label") as create_label,
+    ):
+        gl.submit_alert_image_query(_ALERT_ID, _edge_iq(model_binary_id=None), index=0, image=_IMAGE_PATH)
+
+    assert create_label.call_args.args[0].model_binary_id is None
+
+
 def test_submit_alert_image_query_accepts_alert_object(gl: ExperimentalApi):
     alert = Alert.model_validate(_ALERT_JSON)
     with (
@@ -331,7 +341,6 @@ def test_submit_alert_image_query_raises_attach_errors(gl: ExperimentalApi):
         (_image_query("iq_edge", None), "has no result"),
         (_edge_iq(from_edge=False), "was not answered by an edge model"),
         (_edge_iq(from_edge=None), "was not answered by an edge model"),
-        (_edge_iq(model_binary_id=None), "has no result.model_binary_id"),
         (_edge_iq(confidence=None), "has no result.confidence"),
         (
             _image_query(

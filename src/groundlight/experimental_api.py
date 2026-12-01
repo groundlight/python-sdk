@@ -230,7 +230,7 @@ class ExperimentalApi(Groundlight):  # pylint: disable=too-many-public-methods,t
         image_query: Union[ImageQuery, str],
         label: Union[Label, int, str],
         confidence: float,
-        model_binary_id: str,
+        model_binary_id: Optional[str],
         rois: Optional[List[ROI]] = None,
     ) -> None:
         """
@@ -266,7 +266,8 @@ class ExperimentalApi(Groundlight):  # pylint: disable=too-many-public-methods,t
         :param label: The edge model's answer, in the same form `add_label` takes.
         :param confidence: The edge model's confidence in its answer, from 0 to 1.
         :param model_binary_id: ID of the edge model binary that gave the answer. Edge Endpoints return it as
-                                ``result.model_binary_id``.
+                                ``result.model_binary_id``. Pass None explicitly when the edge model has no
+                                trained binary yet and ran its pipeline config alone.
         :param rois: The edge model's ROIs. Required for bounding box and count detectors, where an empty list
                      means nothing was found. Must be None for other detectors; an empty list is rejected.
 
@@ -1048,8 +1049,9 @@ class ExperimentalApi(Groundlight):  # pylint: disable=too-many-public-methods,t
 
         :param alert: The Alert, or your UUID for it. The alert must already be created with ``create_alert``.
         :param edge_image_query: The image query an Edge Endpoint returned for ``image``. It must have been
-                                 answered by the edge model (``result.from_edge``) and carry
-                                 ``result.model_binary_id``.
+                                 answered by the edge model (``result.from_edge``). Its
+                                 ``result.model_binary_id`` is recorded as is, and is None when the edge model
+                                 has no trained binary yet.
         :param index: The image's position in the alert, from 0 to the alert's ``image_query_count`` - 1.
         :param image: The image, in the same formats ``submit_image_query`` accepts.
         :return: The cloud ImageQuery attached to the alert.
@@ -1081,8 +1083,7 @@ class ExperimentalApi(Groundlight):  # pylint: disable=too-many-public-methods,t
 def _edge_label_kwargs(edge_image_query: ImageQuery) -> Dict[str, Any]:
     """Return the ``add_edge_label`` arguments for the edge model's answer on ``edge_image_query``.
 
-    Raises ValueError if it has no result, wasn't answered by an edge model, or lacks a model binary ID,
-    confidence or count.
+    Raises ValueError if it has no result, wasn't answered by an edge model, or lacks a confidence or count.
     """
     result = edge_image_query.result
     if result is None:
@@ -1091,11 +1092,6 @@ def _edge_label_kwargs(edge_image_query: ImageQuery) -> Dict[str, Any]:
         raise ValueError(
             f"Edge image query {edge_image_query.id} was not answered by an edge model (result.from_edge is not "
             "true). Pass the image query an Edge Endpoint returned from its own model."
-        )
-    if not result.model_binary_id:
-        raise ValueError(
-            f"Edge image query {edge_image_query.id} has no result.model_binary_id. Upgrade the Edge Endpoint "
-            "to a version that returns it."
         )
     if result.confidence is None:
         raise ValueError(f"Edge image query {edge_image_query.id} has no result.confidence.")

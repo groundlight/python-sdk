@@ -848,7 +848,8 @@ paths:
         asynchronous fine-tuner model training.
 
         With `from_edge` set, store the answer an edge model gave instead. An edge label needs `confidence` and
-        `model_binary_id`, is never used for training, and is outranked by every cloud and customer label.
+        `model_binary_id` (null when the edge model has no trained binary), is never used for training, and is
+        outranked by every cloud and customer label.
         An image query can have only one edge label; a second one gets a 409.
       tags:
       - labels
@@ -1909,9 +1910,11 @@ components:
         model_binary_id:
           type: string
           writeOnly: true
+          nullable: true
           minLength: 1
-          description: ID of the edge model binary that gave this answer. Required
-            on edge labels and not accepted otherwise.
+          description: ID of the edge model binary that gave this answer, or null
+            when the edge model has no trained binary. Required on edge labels and
+            not accepted otherwise.
           maxLength: 44
       required:
       - image_query_id
